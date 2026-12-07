@@ -187,7 +187,7 @@
     var html='<div>'+dd+'<small>days</small></div><div>'+String(h).padStart(2,'0')+'<small>hours</small></div><div>'+String(m).padStart(2,'0')+'<small>minutes</small></div>'; if(el.innerHTML!==html) el.innerHTML=html; }); }
   function eventsFeed(){
     var boxes=$$('.ieee-events,.ieee-recaps'); if(!boxes.length) return Promise.resolve();
-    var ctl=window.AbortController?new AbortController():null, to=setTimeout(function(){ if(ctl) ctl.abort(); },8000);
+    var ctl=window.AbortController?new AbortController():null, to=setTimeout(function(){ if(ctl) ctl.abort(); },15000);
     return fetch(apiURL('tribe/events/v1/events','per_page=50&start_date='+sessionStart()+'&end_date=2100-01-01'),{credentials:'same-origin',signal:ctl?ctl.signal:undefined})
       .then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); })
       .then(function(j){
