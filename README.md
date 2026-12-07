@@ -3,9 +3,38 @@
 Styles, scripts, and images for the IEEE Student Branch, NUST CEME website (edu.ieee.org/pk-ceme).
 WordPress loads them through jsDelivr, so the WPCode snippets on the site stay small.
 
+## v2 (live site from December 2026)
+
+The pages are ordinary Elementor content. Each section, heading and button carries an `ieee-*` class
+(Elementor > Advanced > CSS Classes), so officers edit text and images in Elementor with no code.
+
+- The design CSS lives in WordPress: SiteOrigin CSS and Elementor > Site Settings > Custom CSS.
+  It sets `--ieee-loaded`, so the loader does not fetch a second copy.
+- The WPCode snippet "IEEE CEME loader v2" (JavaScript, Site Wide Header) loads the fonts and
+  `v2/ieee.js` from `cdn.jsdelivr.net/gh/Adan-Khalid/ieee-ceme-website@v2.0.0/`.
+- `v2/ieee.js` adds the motion layer: the 3D machine in each hero (`ieee-scene-core`, `-gearbox`,
+  `-board`, `-drone`, `-motor`, `-dish`), the energy line through `ieee-node` sections, section reveals,
+  rolling figures (`ieee-roll`), society symbols (`ieee-sym-ras`, `-pes`, `-cs`, `-wie`), ID-card tilt,
+  and the events feed from The Events Calendar (`ieee-events-home`, `ieee-events-all`, `ieee-recaps`).
+  Register buttons go to `event-registration/?event=<title>`, which pre-selects the event in the form.
+  If the script cannot run, every page stays fully readable.
+- `v2/assets/` holds the contour texture and the still poster of each machine, shown until the 3D
+  scene is ready.
+
+`v2/ieee.js` is built from the Rebrand design file by `build_v2.py`; the 3D machines are taken from it
+unchanged.
+
+### Publishing a change to v2
+
+WPCode on this multisite is read-only for site admins, so the loader keeps pointing at `@v2.0.0`.
+To publish: commit, move the tag, then clear jsDelivr's copy of each changed file.
+
+    git tag -f v2.0.0 && git push -f origin v2.0.0
+    curl https://purge.jsdelivr.net/gh/Adan-Khalid/ieee-ceme-website@v2.0.0/v2/ieee.js
+
+## v1 (October 2026, no longer loaded)
+
 - `ieee.css` shared styles for every page
 - `ieee.js` menu, events from The Events Calendar, office bearer badges, forms
 - `hero.js` the power core on the home page (uses three.js)
 - `campus.jpg` campus photo
-
-To publish a change: commit, create a new tag (v1.0.1 and so on), and update the version number in the snippets.
