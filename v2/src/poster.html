@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<!-- Renders one hero machine at rest on a transparent page, for the poster images.
+     Open as poster.html?scene=core (core, gearbox, board, drone, motor, dish)&ieee_p=0 -->
+<html><head><meta charset="utf-8"><title>poster</title>
+<style>
+html,body{margin:0;background:transparent;overflow:hidden}
+.ieee-hero{height:100vh}
+.ieee-viz{position:relative;width:100vw;height:100vh}
+.ieee-viz>.elementor-widget-wrap{position:absolute;inset:0}
+.ieee-canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+</style></head><body>
+<div data-elementor-type="wp-page">
+  <section class="ieee-hero" id="h"><div class="elementor-container"><div class="ieee-viz"><div class="elementor-widget-wrap"></div></div></div></section>
+</div>
+<script>document.getElementById('h').classList.add('ieee-scene-'+(new URLSearchParams(location.search).get('scene')||'core'));</script>
+<script src="../ieee.js"></script>
+</body></html>

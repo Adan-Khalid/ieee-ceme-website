@@ -21,8 +21,15 @@ The pages are ordinary Elementor content. Each section, heading and button carri
 - `v2/assets/` holds the contour texture and the still poster of each machine, shown until the 3D
   scene is ready.
 
-`v2/ieee.js` is built from the Rebrand design file by `build_v2.py`; the 3D machines are taken from it
-unchanged.
+### Sources (`v2/src/`)
+
+- `runtime.js` is the hand-written part: reveals, energy line, events feed, tilt, and the hero mount.
+- `design.html` is the Rebrand design file. The 3D machines are taken from it unchanged.
+- `build.py` joins the two into `v2/ieee.js` and checks the syntax with Node:
+  `python v2/src/build.py`. Edit `runtime.js`, never `v2/ieee.js` by hand.
+- `make_topo.py` redraws `v2/assets/topo.png` (needs Pillow).
+- `poster.html?scene=core&ieee_p=0` shows one machine at rest on a transparent page. The posters are
+  screenshots of it (1000 x 1000, transparent background) saved as WebP at quality 82.
 
 ### Publishing a change to v2
 
