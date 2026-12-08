@@ -21,15 +21,40 @@ The pages are ordinary Elementor content. Each section, heading and button carri
 - `v2/assets/` holds the contour texture and the still poster of each machine, shown until the 3D
   scene is ready.
 
+### Keeping it smooth (v2.0.1)
+
+Most students open the site on laptops with built-in graphics, so the motion layer is built to be light:
+
+- The 3D hero draws at most 1.5 device pixels per CSS pixel, with a 1024 shadow map that is redrawn
+  every frame only while the machine opens up. If frames still run slow while the hero is on screen,
+  it steps down on its own (1.25, then 1, then 0.85 pixels, and fewer shadow updates).
+- three.js downloads at once, but the scene is built at the first idle moment, so it never holds up
+  the first scroll. The still poster shows until then.
+- The energy line lives in its own narrow layer and is uncovered by sliding a clip, and its spark is a
+  separate dot moved by transform, so scrolling moves layers instead of repainting a page-tall line.
+- The script adds a small `<style id="ieee-perf">` that replaces three costly effects from the design
+  CSS: the header's backdrop blur (the header is now 96% white), the spark's double drop-shadow filter,
+  and the featured event's running light, which is now the same gradient turned by the compositor.
+- Positions are read from the layout on resize and twice a second, never in every frame.
+- Inside the Elementor editor (`?elementor-preview=`) the script does nothing, so editing stays fast
+  and Elementor's own markup is never rewritten while an officer edits it.
+
+On a laptop with Intel UHD graphics this cut the graphics chip's load while scrolling from about 60% to
+about 25%, and the browser's graphics process CPU time by about half.
+
 ### Sources (`v2/src/`)
 
 - `runtime.js` is the hand-written part: reveals, energy line, events feed, tilt, and the hero mount.
 - `design.html` is the Rebrand design file. The 3D machines are taken from it unchanged.
 - `build.py` joins the two into `v2/ieee.js` and checks the syntax with Node:
-  `python v2/src/build.py`. Edit `runtime.js`, never `v2/ieee.js` by hand.
+  `python v2/src/build.py`. Edit `runtime.js`, never `v2/ieee.js` by hand. It also swaps a few exact
+  snippets of the design's renderer for the lighter site versions, and stops if any is not found.
 - `make_topo.py` redraws `v2/assets/topo.png` (needs Pillow).
 - `poster.html?scene=core&ieee_p=0` shows one machine at rest on a transparent page. The posters are
   screenshots of it (1000 x 1000, transparent background) saved as WebP at quality 82.
+- `team-tile.html?n=AK&c=0077BB` is the ID-card picture for an office bearer with no photo yet: their
+  initials on their colour. Screenshot it at 240 x 300 with device scale 2 (a 480 x 600 PNG) and set it
+  on the card's image in Elementor.
 
 ### Publishing a change to v2
 

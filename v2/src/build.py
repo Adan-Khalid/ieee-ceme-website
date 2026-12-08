@@ -22,6 +22,44 @@ engine = between(src, '  var THREE=window.THREE, renderer=null',
                  'return scenes[i]={scene:sc,root:root,def:def,cur:0,ao:ao};\n  }', 'engine')
 render = between(src, '  function render(now){', '    renderer.render(S.scene,camera);\n  }', 'render')
 
+
+def patch(text, pairs, label):
+    """Swap exact snippets of the design's engine for the site's lighter versions."""
+    for old, new in pairs:
+        if text.count(old) != 1:
+            sys.exit(f'{label}: expected exactly one {old!r}')
+        text = text.replace(old, new)
+    return text
+
+
+# The site runs on student laptops with built-in graphics, so the renderer is lighter than the design's:
+# the drawing buffer is kept only for poster captures, the shadow map is 1024 instead of 2048 and is
+# redrawn when the runtime's quality object Q asks, and the pixel ratio follows Q (1.5 at most, lower
+# when frames run slow).
+engine = patch(engine, [
+    ('antialias:true,alpha:true,preserveDrawingBuffer:true}',
+     'antialias:true,alpha:true,preserveDrawingBuffer:forceP!==null}'),
+    ('renderer.setPixelRatio(Math.min(devicePixelRatio,2));', 'renderer.setPixelRatio(Q.pr());'),
+    ('renderer.shadowMap.type=THREE.PCFSoftShadowMap;',
+     'renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate=false;'),
+    ('key.shadow.mapSize.set(2048,2048);', 'key.shadow.mapSize.set(1024,1024);'),
+], 'engine')
+# The render loop reads positions the runtime has already measured instead of asking the layout every
+# frame, skips the hero while it is below the screen too, and picks up quality changes.
+render = patch(render, [
+    ('var r=active.hero.getBoundingClientRect(); if(r.bottom<0) return;',
+     'var r=heroBox(); if(r.bottom<0||r.top>innerHeight) return;'),
+    ('var w=canvas.clientWidth,h=canvas.clientHeight;', 'var w=CV.w,h=CV.h;'),
+    ('if(w!==active.W||h!==active.H){ active.W=w;active.H=h;',
+     'if(w!==active.W||h!==active.H||Q.dirty){ Q.dirty=0; renderer.setPixelRatio(Q.pr()); active.W=w;active.H=h;'),
+    ('var tot=active.hero.offsetHeight-innerHeight', 'var tot=r.height-innerHeight'),
+    # the explode follows the scroll at the same pace whatever the frame rate (0.08 a frame at 60 fps)
+    ('S.cur+=(p-S.cur)*(forceP!==null?1:0.08);', 'S.cur+=(p-S.cur)*(forceP!==null?1:1-Math.exp(-Q.dt/200));'),
+    ('    renderer.render(S.scene,camera);\n  }',
+     '    if(Q.shadow(Math.abs(p-S.cur)>1e-4)) renderer.shadowMap.needsUpdate=true;\n'
+     '    renderer.render(S.scene,camera);\n  }'),
+], 'render')
+
 body = (engine + '\n'
         '  var tmp=THREE?new THREE.Vector3():null, t0=performance.now();\n'
         + render + '\n'

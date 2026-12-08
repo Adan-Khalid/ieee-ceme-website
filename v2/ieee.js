@@ -1,4 +1,4 @@
-/*! IEEE Student Branch NUST CEME, site script v2.0.0
+/*! IEEE Student Branch NUST CEME, site script v2.0.1
  * Loaded on every page by the WPCode snippet "IEEE CEME loader v2" from
  * cdn.jsdelivr.net/gh/Adan-Khalid/ieee-ceme-website@v2.0.0/v2/ieee.js
  * The pages themselves are ordinary Elementor content styled by ieee-* CSS classes.
@@ -6,7 +6,8 @@
  * section reveals, rolling figures, society symbols, the ID-card tilt, and the events feed
  * read live from The Events Calendar. If anything here fails, the page stays fully visible. */
 (function(){
-  if(window.IEEE_CEME_V2) return; window.IEEE_CEME_V2='2.0.0';
+  // inside the Elementor editor the page is left as plain content, so editing stays light
+  if(window.IEEE_CEME_V2||/[?&]elementor-preview=/.test(location.search)) return; window.IEEE_CEME_V2='2.0.1';
   var d=document, root=d.documentElement;
   var page=d.querySelector('[data-elementor-type="wp-page"]')||d.querySelector('.elementor');
   if(!page||!d.querySelector('.ieee-sec,.ieee-hero')) return;
@@ -71,17 +72,17 @@
     if(sec._on) return; sec._on=1; sec.classList.add('ieee-live');
     if(!A||reduce) return;
     try{
-      var lns=$$('.ieee-h2 .elementor-heading-title>.ln',sec); if(lns.length) A.animate(lns,{translateY:['108%','0%'],duration:1000,ease:'outExpo'});
+      var lns=$$('.ieee-h2 .elementor-heading-title>.ln',sec); if(lns.length) A.animate(lns,{translateY:['108%','0%'],duration:800,ease:'outExpo'});
       var items=$$('[data-ieee-e]',sec).filter(function(e){ return !e.matches(ROWS); });
-      if(items.length) A.animate(items,{opacity:[0,1],translateY:[26,0],duration:1000,delay:A.stagger(90,{start:140}),ease:'outExpo'});
+      if(items.length) A.animate(items,{opacity:[0,1],translateY:[22,0],duration:750,delay:A.stagger(55,{start:90}),ease:'outExpo'});
       $$('.ieee-lbl [data-ieee-scr]',sec).forEach(scramble);
-      $$('.ieee-bf [data-ieee-scr]',sec).forEach(function(el,i){ setTimeout(function(){ scramble(el); },300+i*120); });
+      $$('.ieee-bf [data-ieee-scr]',sec).forEach(function(el,i){ setTimeout(function(){ scramble(el); },220+i*90); });
       var paths=$$('.ieee-sym path,.ieee-sym circle',sec);
-      if(paths.length&&A.svg&&A.svg.createDrawable) A.animate(A.svg.createDrawable(paths),{draw:['0 0','0 1'],duration:1300,delay:A.stagger(55,{start:350}),ease:'inOutQuad'});
+      if(paths.length&&A.svg&&A.svg.createDrawable) A.animate(A.svg.createDrawable(paths),{draw:['0 0','0 1'],duration:1000,delay:A.stagger(40,{start:250}),ease:'inOutQuad'});
       var rows=$$(ANIM_ROWS,sec);
-      if(rows.length) A.animate(rows,{opacity:[0,1],translateY:[18,0],duration:900,delay:A.stagger(70,{start:260}),ease:'outExpo'});
+      if(rows.length) A.animate(rows,{opacity:[0,1],translateY:[16,0],duration:650,delay:A.stagger(40,{start:180}),ease:'outExpo'});
       // safety net: whatever happens to the animation clock, content ends up fully visible
-      setTimeout(function(){ $$('[data-ieee-e],.ln,'+ANIM_ROWS,sec).forEach(function(el){ el.style.opacity=''; if(!el.matches('.ieee-badge>.elementor-widget-wrap')) el.style.transform=''; }); },3200);
+      setTimeout(function(){ $$('[data-ieee-e],.ln,'+ANIM_ROWS,sec).forEach(function(el){ el.style.opacity=''; if(!el.matches('.ieee-badge>.elementor-widget-wrap')) el.style.transform=''; }); },2600);
     }catch(e){}
   }
   function powerHero(){ // the hero copy is already on screen at first paint, so it is not faded in again
@@ -91,10 +92,17 @@
   }
 
   /* ---------- 3. the energy line: drawn by scroll, powers each section it reaches ---------- */
-  var bus=null, NS='http://www.w3.org/2000/svg';
+  // Positions are read from the layout only on resize and twice a second, never in every frame.
+  var G={pt:0,ht:0,hh:0,at:-1e9}, CV={w:0,h:0};
+  function measure(){ var pr=page.getBoundingClientRect(); G.pt=pr.top+scrollY;
+    var h=page.querySelector('.ieee-hero'); if(h){ var r=h.getBoundingClientRect(); G.ht=r.top+scrollY; G.hh=r.height; }
+    if(ENG&&!window.ResizeObserver){ CV.w=ENG.canvas.clientWidth; CV.h=ENG.canvas.clientHeight; }
+    G.at=performance.now(); }
+  function heroBox(){ var t=G.ht-scrollY; return {top:t,bottom:t+G.hh,height:G.hh}; }
+  var bus=null, NS='http://www.w3.org/2000/svg', TIP=0.8;
   function sv(tag,attrs){ var e=d.createElementNS(NS,tag); for(var k in attrs) e.setAttribute(k,attrs[k]); return e; }
   function buildBus(){
-    if(bus&&bus.svg.parentNode) bus.svg.parentNode.removeChild(bus.svg); bus=null;
+    if(bus) [bus.svg,bus.clip,bus.spark].forEach(function(e){ if(e.parentNode) e.parentNode.removeChild(e); }); bus=null;
     var secs=$$('.ieee-node'); if(!secs.length) return;
     if(getComputedStyle(page).position==='static') page.style.position='relative';
     var pr=page.getBoundingClientRect(), W=page.clientWidth, wrapL=(W-Math.min(1240,W))/2+(W<=640?22:40), x0=Math.max(9,wrapL-30);
@@ -107,35 +115,46 @@
       dd+=' L'+x0+' '+yj; nodes.push({y:yj,x:lx,sec:s}); });
     var yEnd=H-26; dd+=' L'+x0+' '+yEnd;
     var svg=sv('svg',{'class':'ieee-bus',width:W,height:H,viewBox:'0 0 '+W+' '+H,'aria-hidden':'true'}); svg.style.height=H+'px';
-    svg.appendChild(sv('path',{'class':'base',d:dd})); var live=sv('path',{'class':'live',d:dd}); svg.appendChild(live);
+    svg.appendChild(sv('path',{'class':'base',d:dd}));
     nodes.forEach(function(n){ var lx=Math.max(n.x-8,x0+10); n.br=sv('path',{'class':'br',d:'M'+(x0+5)+' '+n.y+' L'+lx+' '+n.y}); svg.appendChild(n.br);
       n.pl=sv('circle',{'class':'pulse',cx:x0,cy:n.y,r:5}); svg.appendChild(n.pl); n.el=sv('circle',{'class':'nd',cx:x0,cy:n.y,r:5}); svg.appendChild(n.el); });
     var gnd=sv('path',{'class':'gnd',d:'M'+(x0-9)+' '+yEnd+' h18 M'+(x0-6)+' '+(yEnd+5)+' h12 M'+(x0-3)+' '+(yEnd+10)+' h6'}); svg.appendChild(gnd);
-    var spark=sv('circle',{'class':'spark',r:4.5,cx:x0,cy:y0}); svg.appendChild(spark);
     page.appendChild(svg);
-    var L=live.getTotalLength(), S=[]; for(var k=0;k<=600;k++){ var p=live.getPointAtLength(L*k/600); S.push([L*k/600,p.y]); }
-    nodes.forEach(function(n){ for(var k=0;k<S.length;k++){ if(S[k][1]>=n.y-0.5){ n.len=S[k][0]; break; } } if(n.len==null) n.len=L; });
-    live.style.strokeDasharray=L+' '+L; live.style.strokeDashoffset=L;
-    bus={svg:svg,live:live,spark:spark,gnd:gnd,nodes:nodes,S:S,L:L,cur:0,H:H};
-    if(reduce){ nodes.forEach(lightNode); live.style.strokeDashoffset=0; spark.style.display='none'; gnd.classList.add('on'); }
+    // the live line sits in its own narrow layer and is uncovered by sliding a clip over it, so the
+    // browser only moves layers while it is drawn and never repaints the page-tall line
+    var clip=d.createElement('div'), inner=d.createElement('div'), live=sv('path',{'class':'live',d:dd});
+    var lsv=sv('svg',{'class':'ieee-bus',width:40,height:H,viewBox:(x0-20)+' 0 40 '+H,'aria-hidden':'true'}); lsv.style.height=H+'px';
+    clip.className='ieee-bus-clip'; clip.style.cssText='position:absolute;left:'+(x0-20)+'px;top:0;width:40px;height:'+H+'px;overflow:hidden;pointer-events:none;z-index:4;will-change:transform';
+    inner.style.cssText='position:absolute;left:0;top:0;width:40px;height:'+H+'px;will-change:transform';
+    lsv.appendChild(live); inner.appendChild(lsv); clip.appendChild(inner); page.appendChild(clip);
+    var spark=d.createElement('i'); spark.className='ieee-spark'; spark.setAttribute('aria-hidden','true'); page.appendChild(spark);
+    var L=live.getTotalLength(), S=[]; for(var k=0;k<=600;k++){ var p=live.getPointAtLength(L*k/600); S.push([p.y,p.x]); }
+    bus={svg:svg,clip:clip,inner:inner,spark:spark,gnd:gnd,nodes:nodes,S:S,y0:y0,yEnd:yEnd,cur:y0,H:H,shown:null,sp:-1};
+    if(reduce){ nodes.forEach(lightNode); bus.cur=yEnd; spark.style.display='none'; gnd.classList.add('on'); }
+    place();
   }
   var animeReady=null; // sections wait (at most 2.5 s) for the animation library, then power up
   function lightNode(n){ if(n.on) return; n.on=1; n.el.classList.add('on'); n.br.classList.add('on'); n.pl.classList.add('go');
     if(animeReady) animeReady.then(function(){ power(n.sec); }); else power(n.sec); }
-  function lenAtY(y){ var S=bus.S, lo=0, hi=S.length-1; if(y<=S[0][1]) return 0; if(y>=S[hi][1]) return bus.L; while(hi-lo>1){ var m=(lo+hi)>>1; if(S[m][1]<y) lo=m; else hi=m; }
-    var a=S[lo],b=S[hi]; return a[0]+(b[0]-a[0])*((y-a[1])/((b[1]-a[1])||1)); }
-  function tickBus(){
+  function xAtY(y){ var S=bus.S, lo=0, hi=S.length-1; if(y<=S[0][0]) return S[0][1]; if(y>=S[hi][0]) return S[hi][1]; while(hi-lo>1){ var m=(lo+hi)>>1; if(S[m][0]<y) lo=m; else hi=m; }
+    var a=S[lo],b=S[hi]; return a[1]+(b[1]-a[1])*((y-a[0])/((b[0]-a[0])||1)); }
+  function place(){ // uncover the line down to bus.cur and put the spark on its tip; nothing is written when nothing moved
+    var y=Math.round(bus.cur*10)/10, H=bus.H; if(y===bus.shown) return; bus.shown=y;
+    bus.clip.style.transform='translate3d(0,'+(y-H)+'px,0)'; bus.inner.style.transform='translate3d(0,'+(H-y)+'px,0)';
+    var on=y>bus.y0+2&&y<bus.yEnd-2?1:0; if(on!==bus.sp){ bus.sp=on; bus.spark.style.opacity=on; }
+    if(on) bus.spark.style.transform='translate3d('+xAtY(y).toFixed(1)+'px,'+y+'px,0)'; }
+  function tickBus(dt){
     if(!bus||reduce) return;
-    var tipY=innerHeight*0.66-page.getBoundingClientRect().top, target=lenAtY(tipY); if(forceP!==null) target=bus.L;
-    bus.cur+=(target-bus.cur)*0.14; if(Math.abs(target-bus.cur)<0.3) bus.cur=target;
-    bus.live.style.strokeDashoffset=bus.L-bus.cur; var p=bus.live.getPointAtLength(Math.max(bus.cur,0.01)); bus.spark.setAttribute('cx',p.x); bus.spark.setAttribute('cy',p.y);
-    bus.spark.style.opacity=bus.cur<2||bus.cur>bus.L-2?0:1;
-    bus.nodes.forEach(function(n){ if(bus.cur>=n.len-1) lightNode(n); });
-    if(bus.cur>=bus.L-2) bus.gnd.classList.add('on');
+    var target=forceP!==null?bus.yEnd:Math.min(Math.max(innerHeight*TIP-(G.pt-scrollY),bus.y0),bus.yEnd);
+    bus.cur+=(target-bus.cur)*(1-Math.exp(-Math.min(dt,100)/85)); if(Math.abs(target-bus.cur)<0.3) bus.cur=target;
+    place();
+    for(var i=0;i<bus.nodes.length;i++){ var n=bus.nodes[i]; if(!n.on&&bus.cur>=n.y-1) lightNode(n); }
+    if(!bus.gOn&&bus.cur>=bus.yEnd-2){ bus.gOn=1; bus.gnd.classList.add('on'); }
   }
-  function rebuildBus(){ var lit=bus?bus.nodes.filter(function(n){ return n.on; }).length:0, cur=bus?bus.cur:0;
-    try{ buildBus(); }catch(e){ bus=null; }
-    if(bus){ bus.nodes.slice(0,lit).forEach(function(n){ n.on=1; n.el.classList.add('on'); n.br.classList.add('on'); }); bus.cur=Math.min(cur,bus.L); } }
+  function rebuildBus(){ var lit=bus?bus.nodes.filter(function(n){ return n.on; }).length:0, cur=bus?bus.cur:null;
+    measure(); try{ buildBus(); }catch(e){ bus=null; }
+    if(bus){ bus.nodes.slice(0,lit).forEach(function(n){ n.on=1; n.el.classList.add('on'); n.br.classList.add('on'); });
+      if(cur!==null&&!reduce){ bus.cur=Math.min(Math.max(cur,bus.y0),bus.yEnd); place(); } } }
   var rbT=null; function rebuildSoon(){ clearTimeout(rbT); rbT=setTimeout(rebuildBus,180); }
 
   /* ---------- 4. events, read live from The Events Calendar ---------- */
@@ -162,7 +181,7 @@
     if(!UP.length) return '<div class="ieee-feat"><div class="ieee-feat__b"><h3>New events are on the way</h3><p>The next workshop or talk will appear here as soon as it is announced. Follow the branch on <a href="https://www.facebook.com/IEEE.CEME/" target="_blank" rel="noopener">Facebook</a> or <a href="https://www.linkedin.com/company/ieee-ceme-student-branch" target="_blank" rel="noopener">LinkedIn</a> to hear first.</p></div></div>';
     var n=UP[0], a=n.S, b=n.E, big;
     if(+a===+b) big=String(a.getDate()); else if(a.getMonth()===b.getMonth()) big=a.getDate()+'<span>to</span>'+b.getDate(); else big=a.getDate()+' '+MON[a.getMonth()]+'<span>to</span>'+b.getDate()+' '+MON[b.getMonth()];
-    return '<div class="ieee-feat"><span class="ieee-hand">see you there</span><div class="ieee-feat__b"><span class="ieee-tag ieee-tag--next">Up next</span><span class="ieee-tag">'+esc(n.ty)+'</span>'+
+    return '<div class="ieee-feat ieee-feat--c"><i class="ieee-trail" aria-hidden="true"><i></i></i><span class="ieee-hand">see you there</span><div class="ieee-feat__b"><span class="ieee-tag ieee-tag--next">Up next</span><span class="ieee-tag">'+esc(n.ty)+'</span>'+
       '<h3>'+ttl(n)+'</h3>'+(n.d?'<p>'+esc(n.d)+'</p>':'')+'<a class="ieee-key" href="'+esc(regURL(n))+'"><span>Register for this event</span></a></div>'+
       '<div class="ieee-feat__d"><div class="big"'+(+a===+b||a.getMonth()===b.getMonth()?'':' style="font-size:clamp(34px,3.6vw,50px)"')+'>'+big+'</div><div class="mon">'+MONL[b.getMonth()]+' '+b.getFullYear()+'</div><div class="ieee-cd" data-cd="'+ymd(a)+'"></div></div></div>'; }
   function schedule(list){
@@ -235,13 +254,29 @@
   function startHero(){
     var h=page.querySelector('.ieee-hero'), viz=h&&h.querySelector('.ieee-viz'); if(!viz||!webgl()) return;
     var idx=-1; SCENES.forEach(function(s,i){ if(h.classList.contains('ieee-scene-'+s)) idx=i; }); if(idx<0) idx=0;
-    load(CDN.three).then(function(){
+    // three.js downloads at once; the scene is built at the first idle moment after that (the still poster
+    // shows until then), so building it never holds up the first scroll or tap
+    load(CDN.three).then(function(){ return forceP!==null?0:new Promise(function(ok){ if(window.requestIdleCallback) requestIdleCallback(ok,{timeout:700}); else setTimeout(ok,60); }); }).then(function(){
       ENG=initEngine(); if(!ENG||!ENG.ok) return;
       var host=viz.querySelector(':scope>.elementor-widget-wrap')||viz; ENG.canvas.className='ieee-canvas'; ENG.canvas.setAttribute('aria-hidden','true'); host.appendChild(ENG.canvas);
-      ENG.mount(h,idx);
+      CV.w=ENG.canvas.clientWidth; CV.h=ENG.canvas.clientHeight; ENG.t=performance.now();
+      if(window.ResizeObserver) new ResizeObserver(function(es){ var r=es[0].contentRect; CV.w=Math.round(r.width); CV.h=Math.round(r.height); }).observe(ENG.canvas);
+      measure(); ENG.mount(h,idx);
       requestAnimationFrame(function(){ ENG.render(performance.now()); requestAnimationFrame(function(){ viz.classList.add('ieee-live'); }); });
     }).catch(function(){});
   }
+  // Render quality. The hero starts at up to 1.5 device pixels per CSS pixel; if frames run slow while it
+  // is on screen, it steps down to fewer pixels and fewer shadow updates, so a student laptop stays smooth.
+  var Q={tier:0,n:0,dirty:0,acc:0,cnt:0,at:0,dt:16.7,
+    pr:function(){ return Math.min(window.devicePixelRatio||1,[1.5,1.25,1,0.85][Q.tier]); },
+    // shadows follow every frame while the machine opens up; while it only idles they are redrawn every
+    // second frame or less, which nobody can see but which halves the work of the shadow pass
+    shadow:function(moving){ Q.n++; if(Q.n<4||forceP!==null||(moving&&Q.tier<2)) return true; return Q.n%[2,2,3,4][Q.tier]===0; }};
+  function adapt(now,dt){
+    if(!ENG||forceP!==null||dt>250||now-ENG.t<1500) return;
+    var hb=heroBox(); if(hb.bottom<0||hb.top>innerHeight){ Q.acc=Q.cnt=0; return; }
+    Q.acc+=dt; if(++Q.cnt<40) return; var avg=Q.acc/Q.cnt; Q.acc=Q.cnt=0;
+    if(Q.tier<3&&now-Q.at>800&&(avg>40||(avg>19.5&&Q.tier<2))){ Q.tier++; Q.dirty=1; Q.at=now; } }
   function initEngine(){
   var THREE=window.THREE, renderer=null, canvas=null, ENV=null, camera=null, scenes={}, active=null;
   if(THREE){
@@ -693,10 +728,10 @@
 
   function smooth(a,b,x){ var t=Math.min(Math.max((x-a)/(b-a),0),1); return t*t*(3-2*t); }
   var aoTex=null;
-  if(THREE){ try{ canvas=document.createElement('canvas'); renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
-      renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.setClearColor(0xffffff,0); renderer.outputEncoding=THREE.sRGBEncoding;
+  if(THREE){ try{ canvas=document.createElement('canvas'); renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true,alpha:true,preserveDrawingBuffer:forceP!==null});
+      renderer.setPixelRatio(Q.pr()); renderer.setClearColor(0xffffff,0); renderer.outputEncoding=THREE.sRGBEncoding;
       renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.88;
-      renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+      renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate=false;
       ENV=studio(renderer); camera=new THREE.PerspectiveCamera(36,1,0.1,100);
       var ac=document.createElement('canvas'); ac.width=ac.height=256; var ag=ac.getContext('2d'), rg=ag.createRadialGradient(128,128,0,128,128,128);
       rg.addColorStop(0,'rgba(10,25,40,.55)'); rg.addColorStop(.45,'rgba(10,25,40,.22)'); rg.addColorStop(1,'rgba(10,25,40,0)'); ag.fillStyle=rg; ag.fillRect(0,0,256,256); aoTex=new THREE.CanvasTexture(ac);
@@ -711,7 +746,7 @@
     ground.rotation.x=-Math.PI/2; ground.position.y=box.min.y-R*0.06; ground.receiveShadow=true; sc.add(ground);
     var ao=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.25,sz.z*1.25+R*0.2),new THREE.MeshBasicMaterial({map:aoTex,transparent:true,depthWrite:false,toneMapped:false}));
     ao.rotation.x=-Math.PI/2; ao.position.set(c.x,ground.position.y+0.004,c.z); sc.add(ao);
-    key.castShadow=true; key.shadow.mapSize.set(2048,2048); key.shadow.bias=-0.0003; key.shadow.normalBias=0.015; key.shadow.radius=3;
+    key.castShadow=true; key.shadow.mapSize.set(1024,1024); key.shadow.bias=-0.0003; key.shadow.normalBias=0.015; key.shadow.radius=3;
     var sc2=key.shadow.camera; sc2.left=-R*1.4; sc2.right=R*1.4; sc2.top=R*1.4; sc2.bottom=-R*1.4; sc2.near=0.5; sc2.far=70; sc2.updateProjectionMatrix();
     key.target.position.copy(c); key.position.copy(c).add(new THREE.Vector3(3,11,6));
     return scenes[i]={scene:sc,root:root,def:def,cur:0,ao:ao};
@@ -719,11 +754,11 @@
   var tmp=THREE?new THREE.Vector3():null, t0=performance.now();
   function render(now){
     if(!active) return;
-    var r=active.hero.getBoundingClientRect(); if(r.bottom<0) return;
-    var w=canvas.clientWidth,h=canvas.clientHeight; if(!w||!h) return;
-    if(w!==active.W||h!==active.H){ active.W=w;active.H=h; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
-    var tot=active.hero.offsetHeight-innerHeight, p=tot>0?Math.min(Math.max(-r.top,0),tot)/tot:0; if(forceP!==null) p=forceP;
-    var S=active.S; S.cur+=(p-S.cur)*(forceP!==null?1:0.08); var pp=S.cur, t=(now-t0)/1000;
+    var r=heroBox(); if(r.bottom<0||r.top>innerHeight) return;
+    var w=CV.w,h=CV.h; if(!w||!h) return;
+    if(w!==active.W||h!==active.H||Q.dirty){ Q.dirty=0; renderer.setPixelRatio(Q.pr()); active.W=w;active.H=h; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+    var tot=r.height-innerHeight, p=tot>0?Math.min(Math.max(-r.top,0),tot)/tot:0; if(forceP!==null) p=forceP;
+    var S=active.S; S.cur+=(p-S.cur)*(forceP!==null?1:1-Math.exp(-Q.dt/200)); var pp=S.cur, t=(now-t0)/1000;
     var e=reduce?0.5:smooth(0.06,0.62,pp);
     // parts leave in sequence, outermost first, so the explode reads as a real teardown
     S.def.parts.forEach(function(pt){ var ek=reduce?0.5:smooth(0.05+0.16*pt.k,0.5+0.12*pt.k,pp); ek=ek*ek*(3-2*ek);
@@ -734,6 +769,7 @@
     S.ao.material.opacity=1-0.45*e;
     var d=(w/h<0.9?1.25:1.06)+0.06*e;
     tmp.copy(S.def.camA).lerp(S.def.camB,e).multiplyScalar(d); camera.position.copy(tmp); camera.lookAt(S.def.look);
+    if(Q.shadow(Math.abs(p-S.cur)>1e-4)) renderer.shadowMap.needsUpdate=true;
     renderer.render(S.scene,camera);
   }
   return { ok:!!renderer, canvas:canvas, render:render,
@@ -742,18 +778,33 @@
   }
 
   /* ---------- start ---------- */
-  function frame(now){ requestAnimationFrame(frame); try{ if(ENG) ENG.render(now); tickBus(); }catch(e){} }
+  var lastT=0;
+  function frame(now){ requestAnimationFrame(frame); var dt=lastT?now-lastT:16.7; lastT=now; Q.dt=Math.min(dt,100);
+    try{ if(now-G.at>500) measure(); if(ENG) ENG.render(now); tickBus(dt); adapt(now,dt); }catch(e){} }
+  function perfCSS(){ if(d.getElementById('ieee-perf')) return; var s=d.createElement('style'); s.id='ieee-perf'; s.textContent=[
+    // the header no longer blurs what scrolls under it: at 90% white the blur hardly showed, yet it was redrawn every scrolled frame
+    'html body .elementor-section.ieee-nav{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(255,255,255,.96)}',
+    // the energy line's spark: a dot moved by transform, its glow painted once
+    '.ieee-spark{position:absolute;left:0;top:0;width:11.5px;height:11.5px;margin:-5.75px 0 0 -5.75px;box-sizing:border-box;border-radius:50%;background:#fff;border:2.5px solid var(--cyan,#00B5E2);box-shadow:0 0 5px rgba(0,181,226,.95),0 0 12px rgba(0,181,226,.6);pointer-events:none;z-index:5;opacity:0;will-change:transform,opacity;transition:opacity .2s}',
+    // the featured event's running light: the same gradient turned by the compositor under the same ring mask,
+    // instead of a gradient repainted in every frame
+    '.ieee-feat--c::before{content:none!important;animation:none!important}',
+    '.ieee-trail{position:absolute;inset:-1px;border-radius:13px;padding:1.5px;pointer-events:none;overflow:hidden;container-type:size;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}',
+    '.ieee-trail>i{position:absolute;left:50%;top:50%;width:200%;width:calc(hypot(100cqw,100cqh) + 10px);aspect-ratio:1;margin:0;translate:-50% -50%;background:conic-gradient(transparent 0 72%,rgba(0,181,226,.15) 80%,var(--cyan,#00B5E2) 92%,#fff 93%,transparent 94%);animation:ieee-turn 5s linear infinite;will-change:transform}',
+    '@keyframes ieee-turn{to{transform:rotate(1turn)}}',
+    '@media(prefers-reduced-motion:reduce){.ieee-trail{display:none}}'
+  ].join('\n'); d.head.appendChild(s); }
   function boot(){
-    try{ prep(); }catch(e){ showAll(); return; }
+    try{ prep(); perfCSS(); }catch(e){ showAll(); return; }
     animeReady=reduce?Promise.resolve():Promise.race([
       load(CDN.anime).then(function(){ A=window.anime||null; }).catch(function(){ A=null; }),
       new Promise(function(ok){ setTimeout(ok,2500); }) ]);
     animeReady.then(powerHero);
-    try{ buildBus(); }catch(e){ bus=null; }
+    measure(); try{ buildBus(); }catch(e){ bus=null; }
     // the energy line powers each section as it reaches it; this observer is the backstop, so a section
     // that has been well on screen for a moment is always shown, even if the line is missing or broken
     var io='IntersectionObserver' in window?new IntersectionObserver(function(es){ es.forEach(function(e){ if(!e.isIntersecting) return; var s=e.target; io.unobserve(s);
-        setTimeout(function(){ if(!s._on) animeReady.then(function(){ power(s); }); },bus?1200:0); }); },{rootMargin:'0px 0px -25% 0px'}):null;
+        setTimeout(function(){ if(!s._on) animeReady.then(function(){ power(s); }); },bus?700:0); }); },{rootMargin:'0px 0px -25% 0px'}):null;
     $$('.ieee-sec').forEach(function(s){ if(io) io.observe(s); else power(s); });
     eventsFeed(); prefillRegistration(); initBadges(); initMagnet(); startHero();
     if(window.ResizeObserver) new ResizeObserver(rebuildSoon).observe(page); addEventListener('resize',rebuildSoon);

@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- The ID card picture for an office bearer who has no photo yet: their initials on their colour,
+     as in the Rebrand design. Open as team-tile.html?n=AK&c=0077BB and screenshot it at 240 x 300
+     with device scale 2 (a 480 x 600 PNG), then upload it and set it on the card in Elementor. -->
+<html><head><meta charset="utf-8"><title>tile</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=block">
+<style>
+html,body{margin:0;width:240px;height:300px;overflow:hidden;background:#fff}
+.ph{width:240px;height:300px;box-sizing:border-box;position:relative;overflow:hidden;display:flex;align-items:flex-end;padding:16px;color:#fff;
+  background:linear-gradient(160deg,var(--c1),color-mix(in srgb,var(--c1) 45%,#061523))}
+.ph::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:18px 18px}
+.ph b{position:relative;font-family:'Archivo',system-ui,sans-serif;font-stretch:122%;font-weight:900;font-size:56px;line-height:.9;letter-spacing:-.04em}
+.ph .pc{position:absolute;top:12px;right:12px;font-family:'Archivo',system-ui,sans-serif;font-stretch:80%;font-weight:600;font-size:12px;letter-spacing:.05em;text-transform:uppercase;background:rgba(255,255,255,.16);padding:4px 9px;border-radius:3px}
+</style></head><body>
+<div class="ph" id="t"><span class="pc">Photo coming</span><b id="n"></b></div>
+<script>
+var q=new URLSearchParams(location.search);
+document.getElementById('n').textContent=q.get('n')||'AK';
+document.getElementById('t').style.setProperty('--c1','#'+(q.get('c')||'0077BB').replace('#',''));
+</script>
+</body></html>
