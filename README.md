@@ -58,11 +58,22 @@ about 25%, and the browser's graphics process CPU time by about half.
 
 ### Publishing a change to v2
 
-WPCode on this multisite is read-only for site admins, so the loader keeps pointing at `@v2.0.0`.
-To publish: commit, move the tag, then clear jsDelivr's copy of each changed file.
+jsDelivr stores the files of an exact version the first time they are asked for and never fetches
+them again: moving a tag and purging does not change what `@v2.0.0` serves (tried on 8 December 2026;
+it still serves the first v2.0.0). A version range such as `@2` is resolved again after a purge.
 
-    git tag -f v2.0.0 && git push -f origin v2.0.0
-    curl https://purge.jsdelivr.net/gh/Adan-Khalid/ieee-ceme-website@v2.0.0/v2/ieee.js
+The loader should therefore read `@2`:
+
+    var cdn = 'https://cdn.jsdelivr.net/gh/Adan-Khalid/ieee-ceme-website@2/v2/';
+
+WPCode on this multisite is read-only for site admins, so this one-line change needs a network admin.
+Until it is made, the site runs the first v2.0.0. Once it is made, publish a change like this:
+commit, add the next tag, then clear jsDelivr's copy of the range.
+
+    git tag v2.0.2 && git push origin v2.0.2
+    curl https://purge.jsdelivr.net/gh/Adan-Khalid/ieee-ceme-website@2/v2/ieee.js
+
+(The `v2.0.0` tag on GitHub now points at the v2.0.1 commit; jsDelivr keeps its own first copy.)
 
 ## v1 (October 2026, no longer loaded)
 
